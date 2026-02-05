@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 const categories = [
   {
     name: "Needs",
@@ -39,12 +41,97 @@ const summaryCards = [
   },
 ];
 
+const storageKey = "kakeibo-theme";
+
+const getInitialTheme = () => {
+  if (typeof window === "undefined") {
+    return "light";
+  }
+
+  const storedTheme = window.localStorage.getItem(storageKey);
+  if (storedTheme === "light" || storedTheme === "dark") {
+    return storedTheme;
+  }
+
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+};
+
+function SummaryCard({ label, value, trend }) {
+  return (
+    <div className="summary">
+      <p className="summary-label">{label}</p>
+      <p className="summary-value">{value}</p>
+      <p className="summary-trend">{trend}</p>
+    </div>
+  );
+}
+
+function CategoryCard({ name, description, examples }) {
+  return (
+    <article className="card">
+      <div>
+        <h3>{name}</h3>
+        <p>{description}</p>
+      </div>
+      <ul>
+        {examples.map((example) => (
+          <li key={example}>{example}</li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+function SectionHeader({ title, description }) {
+  return (
+    <div className="section-header">
+      <h2>{title}</h2>
+      <p>{description}</p>
+    </div>
+  );
+}
+
 export default function App() {
+  const [theme, setTheme] = useState(getInitialTheme);
+  const isDark = theme === "dark";
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem(storageKey, theme);
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prevTheme) => (prevTheme === "dark" ? "light" : "dark"));
+  };
+
   return (
     <div className="app">
       <header className="hero">
         <div>
-          <p className="eyebrow">Kakeibo Budgeting</p>
+          <div className="hero-top">
+            <p className="eyebrow">Kakeibo Budgeting</p>
+            <button
+              className="ghost theme-toggle"
+              type="button"
+              onClick={handleToggleTheme}
+              aria-pressed={isDark}
+              aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+              title={isDark ? "Switch to light theme" : "Switch to dark theme"}
+            >
+              {isDark ? (
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="4.5" />
+                  <path d="M12 2.5v3.1M12 18.4v3.1M21.5 12h-3.1M5.6 12H2.5M18.6 5.4l-2.2 2.2M7.6 16.4l-2.2 2.2M18.6 18.6l-2.2-2.2M7.6 7.6L5.4 5.4" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M20.7 15.2a8.4 8.4 0 0 1-10.9-10.9 8.6 8.6 0 1 0 10.9 10.9Z" />
+                </svg>
+              )}
+            </button>
+          </div>
           <h1>Build a mindful budget with your money journal.</h1>
           <p className="lead">
             Track spending with intention, reflect on your habits, and plan for the
@@ -62,11 +149,7 @@ export default function App() {
           </div>
           <div className="hero-card-body">
             {summaryCards.map((card) => (
-              <div className="summary" key={card.label}>
-                <p className="summary-label">{card.label}</p>
-                <p className="summary-value">{card.value}</p>
-                <p className="summary-trend">{card.trend}</p>
-              </div>
+              <SummaryCard key={card.label} {...card} />
             ))}
           </div>
           <div className="hero-card-footer">
@@ -77,38 +160,22 @@ export default function App() {
       </header>
 
       <section className="section">
-        <div className="section-header">
-          <h2>Budget by intention</h2>
-          <p>
-            Kakeibo helps you allocate funds across four mindful categories. Adjust
-            the sliders each month to balance essentials, joy, and growth.
-          </p>
-        </div>
+        <SectionHeader
+          title="Budget by intention"
+          description="Kakeibo helps you allocate funds across four mindful categories. Adjust the sliders each month to balance essentials, joy, and growth."
+        />
         <div className="grid">
           {categories.map((category) => (
-            <article className="card" key={category.name}>
-              <div>
-                <h3>{category.name}</h3>
-                <p>{category.description}</p>
-              </div>
-              <ul>
-                {category.examples.map((example) => (
-                  <li key={example}>{example}</li>
-                ))}
-              </ul>
-            </article>
+            <CategoryCard key={category.name} {...category} />
           ))}
         </div>
       </section>
 
       <section className="section">
-        <div className="section-header">
-          <h2>Weekly reflections</h2>
-          <p>
-            Keep a short journal after each week. Record how you felt about spending
-            and set a simple intention for the week ahead.
-          </p>
-        </div>
+        <SectionHeader
+          title="Weekly reflections"
+          description="Keep a short journal after each week. Record how you felt about spending and set a simple intention for the week ahead."
+        />
         <div className="reflection">
           <div>
             <h3>Reflection checklist</h3>
